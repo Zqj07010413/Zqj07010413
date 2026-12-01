@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>國內外醫療長照展覽公告</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, "Noto Sans TC", sans-serif;
+  background: #f4f7fb;
+  color: #263445;
+}
+header {
+  background: #183b56;
+  color: white;
+  padding: 35px 20px;
+  text-align: center;
+}
+header h1 { margin: 0 0 10px; }
+header p { margin: 0; color: #d9e7f1; }
+main {
+  max-width: 1050px;
+  margin: 30px auto;
+  padding: 0 18px;
+}
+.filters {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  box-shadow: 0 2px 10px #0000000c;
+}
+input, select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d5dee8;
+  border-radius: 8px;
+  font-size: 15px;
+  background: white;
+}
+.info {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 22px 0 15px;
+  color: #607184;
+  font-size: 14px;
+}
+#events {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+.event {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 10px #0000000c;
+  border-top: 4px solid #3686a0;
+}
+.tag {
+  display: inline-block;
+  background: #e6f2f5;
+  color: #24647b;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  margin: 0 5px 10px 0;
+}
+.event h3 { margin: 5px 0 12px; }
+.event p { color: #657487; font-size: 14px; line-height: 1.7; }
+.event a {
+  display: inline-block;
+  margin-top: 8px;
+  background: #24647b;
+  color: white;
+  text-decoration: none;
+  padding: 9px 15px;
+  border-radius: 7px;
+}
+.empty {
+  grid-column: 1 / -1;
+  background: white;
+  text-align: center;
+  padding: 40px 15px;
+  border-radius: 12px;
+  color: #68798a;
+}
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #8794a2;
+  font-size: 13px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>國內外醫療長照展覽公告</h1>
+  <p>輔具・長照・遠距醫療・智慧醫療</p>
+</header>
+
+<main>
+  <section class="filters">
+    <input id="search" type="search"
+      placeholder="搜尋展覽名稱或地點">
+
+    <select id="region">
+      <option value="">全部地區</option>
+      <option value="國內">國內</option>
+      <option value="國外">國外</option>
+    </select>
+
+    <select id="category">
+      <option value="">全部分類</option>
+      <option value="輔具">輔具</option>
+      <option value="長照">長照</option>
+      <option value="遠距醫療">遠距醫療</option>
+      <option value="智慧醫療">智慧醫療</option>
+    </select>
+  </section>
+
+  <div class="info">
+    <span id="count">正在讀取展覽資訊...</span>
+    <span id="updated"></span>
+  </div>
+
+  <section id="events">
+    <div class="empty">正在載入展覽資訊...</div>
+  </section>
+</main>
+
+<footer>
+  國內外醫療與長照展覽資訊平台
+</footer>
+
+<script>
+let exhibitions = [];
+
+async function loadEvents() {
+  const container = document.getElementById("events");
+
+  try {
+    const response = await fetch("./exhibitions.json");
+
+    if (!response.ok) {
+      throw new Error("尚未取得展覽資料");
+    }
+
+    exhibitions = await response.json();
+
+    document.getElementById("updated").textContent =
+      "資料更新：" +
+      new Date().toLocaleDateString("zh-TW");
+
+    renderEvents();
+
+  } catch (error) {
+    document.getElementById("count").textContent =
+      "目前尚無展覽資料";
+
+    container.innerHTML =
+      '<div class="empty">展覽資料尚未建立，完成自動更新設定後就會顯示公告。</div>';
+  }
+}
+
+function renderEvents() {
+  const search = document.getElementById("search")
+    .value.toLowerCase();
+
+  const region = document.getElementById("region").value;
+  const category = document.getElementById("category").value;
+
+  const filtered = exhibitions.filter(item => {
+    const keyword = (
+      (item.title || "") + " " +
+      (item.location || "") + " " +
+      (item.description || "")
+    ).toLowerCase();
+
+    return keyword.includes(search) &&
+      (!region || item.region === region) &&
+      (!category || (item.categories || []).includes(category));
+  });
+
+  document.getElementById("count").textContent =
+    "找到 " + filtered.length + " 筆展覽資訊";
+
+  const container = document.getElementById("events");
+
+  if (filtered.length === 0) {
+    container.innerHTML =
+      '<div class="empty">目前沒有符合條件的展覽資訊。</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(item => `
+    <article class="event">
+      <div>
+        <span class="tag">${escapeHTML(item.region || "未分類")}</span>
+        ${(item.categories || []).map(c =>
+          `<span class="tag">${escapeHTML(c)}</span>`
+        ).join("")}
+      </div>
+      <h3>${escapeHTML(item.title)}</h3>
+      <p>日期：${escapeHTML(item.date || "依官方公告")}</p>
+      <p>地點：${escapeHTML(item.location || "未提供")}</p>
+      <p>${escapeHTML(item.description || "")}</p>
+      <a href="${safeURL(item.url)}"
+         target="_blank" rel="noopener noreferrer">
+         查看官方資訊
+      </a>
+    </article>
+  `).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function safeURL(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol)
+      ? escapeHTML(url.href) : "#";
+  } catch {
+    return "#";
+  }
+}
+
+["search", "region", "category"].forEach(id => {
+  document.getElementById(id).addEventListener("input", renderEvents);
+  document.getElementById(id).addEventListener("change", renderEvents);
+});
+
+loadEvents();
+</script>
+</body>
+</html>
